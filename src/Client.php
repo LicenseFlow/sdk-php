@@ -1,0 +1,135 @@
+<?php
+
+namespace LicenseFlow;
+
+use GuzzleHttp\Client as GuzzleClient;
+use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
+
+class Client
+{
+    private $apiClient;
+    private $apiKey;
+    private $jwtSecret;
+    private $cache = [];
+
+    public function __construct(array $config)
+    {
+        $this->apiKey = $config['api_key'];
+        $this->jwtSecret = $config['jwt_secret'] ?? null;
+        
+        $this->apiClient = new GuzzleClient([
+            'base_uri' => rtrim($config['base_url'], '/') . '/',
+            'headers' => [
+                'x-api-key' => $this->apiKey,
+                'Content-Type' => 'application/json',
+            ],
+            'timeout' => $config['timeout'] ?? 10.0,
+        ]);
+    }
+
+    public function getHardwareId()
+    {
+        // Simple hardware ID for PHP (often server-side, using hostname/instance ID)
+        return gethostname();
+    }
+
+    public function activate(array $payload)
+    {
+        if (!isset($payload['device_id'])) {
+            $payload['device_id'] = $this->getHardwareId();
+        }
+
+        try {
+            $response = $this->apiClient->post('functions/v1/activate-license', [
+                'json' => $payload
+            ]);
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    public function verify(array $payload)
+    {
+        if (!isset($payload['device_id'])) {
+            $payload['device_id'] = $this->getHardwareId();
+        }
+
+        $licenseKey = $payload['license_key'];
+        $deviceId = $payload['device_id'];
+        $cacheKey = "verify:{$licenseKey}:{$deviceId}";
+
+        if (isset($this->cache[$cacheKey])) {
+            return $this->cache[$cacheKey];
+        }
+
+        try {
+            $response = $this->apiClient->post('functions/v1/verify-license', [
+                'json' => $payload
+            ]);
+            $data = json_decode($response->getBody(), true);
+            
+            if ($data['valid'] ?? false) {
+                $this->cache[$cacheKey] = $data;
+            }
+            
+            return $data;
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    public function recordUsage(array $payload)
+    {
+        try {
+            $response = $this->apiClient->post('functions/v1/record-usage', [
+                'json' => $payload
+            ]);
+            return array_merge(['success' => true], json_decode($response->getBody(), true));
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    public function validateProofOffline(string $proof, string $secret = null)
+    {
+        $key = $secret ?: $this->jwtSecret;
+        if (!$key) {
+            throw new Exception("JWT Secret is required for offline validation");
+        }
+
+        try {
+            $decoded = JWT::decode($proof, new Key($key, 'HS256'));
+            return [
+                'valid' => true,
+                'payload' => (array)$decoded
+            ];
+        } catch (\Exception $e) {
+            return [
+                'valid' => false,
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    private function handleException(\Exception $e)
+    {
+        if (method_exists($e, 'getResponse') && $e->getResponse()) {
+            $response = $e->getResponse();
+            $status = $response->getStatusCode();
+            $body = json_decode($response->getBody(), true);
+            $message = $body['message'] ?? $body['error'] ?? $e->getMessage();
+
+            if ($status === 429) {
+                return new RateLimitException($message);
+            }
+            if ($status === 400 || $status === 404) {
+                return new InvalidLicenseException($message);
+            }
+            return new Exception($message, $status);
+        }
+
+        return new NetworkException($e->getMessage());
+    }
+}
