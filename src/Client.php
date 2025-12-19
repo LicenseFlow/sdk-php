@@ -92,6 +92,23 @@ class Client
         }
     }
 
+    public function deactivate(array $payload)
+    {
+        if (!isset($payload['device_id'])) {
+            $payload['device_id'] = $this->getHardwareId();
+        }
+
+        try {
+            $response = $this->apiClient->post('functions/v1/deactivate-license', [
+                'json' => $payload
+            ]);
+            $this->cache = []; // Clear cache
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
     public function validateProofOffline(string $proof, string $secret = null)
     {
         $key = $secret ?: $this->jwtSecret;
