@@ -22,6 +22,7 @@ class Client
             'base_uri' => rtrim($config['base_url'], '/') . '/',
             'headers' => [
                 'x-api-key' => $this->apiKey,
+                'Authorization' => 'Bearer ' . $this->apiKey,
                 'Content-Type' => 'application/json',
             ],
             'timeout' => $config['timeout'] ?? 10.0,
