@@ -51,3 +51,57 @@ try {
 - **In-memory Caching**: Efficient verification with TTL support.
 - **PSR-4 Compliant**: Standard PHP autoloading.
 - **Offline Proofs**: Validate JWT signatures without network.
+
+## Phase 5: Entitlements
+
+Check access to specific features:
+
+```php
+// Check boolean feature
+if ($client->hasFeature($verification, 'ai_features')) {
+    enableAI();
+}
+
+// Get specific entitlement value
+$limit = $client->getEntitlement($verification, 'max_users');
+echo "User limit: " . $limit;
+```
+
+## Phase 5: Release Management
+
+Check for updates and download artifacts:
+
+```php
+// Check for updates
+$update = $client->checkForUpdates('prod_123', 'v1.0.0', 'stable');
+
+if ($update) {
+    echo "New version available: " . $update['version'] . "\n";
+    
+    // Get download link
+    $download = $client->downloadArtifact([
+        'license_key' => 'LF-KEY-123',
+        'release_id' => $update['id'],
+        'platform' => 'windows',
+        'architecture' => 'x64'
+    ]);
+    
+    echo "Download URL: " . $download['url'];
+}
+```
+
+## Phase 5: Offline Licensing
+
+Verify a license file without internet access:
+
+```php
+$licenseContent = file_get_contents('license.lic');
+$publicKey = 'YOUR_ORG_PUBLIC_KEY_HEX';
+
+try {
+    $license = $client->verifyOfflineLicense($licenseContent, $publicKey);
+    echo "Offline license valid!\n";
+} catch (Exception $e) {
+    echo "Invalid license: " . $e->getMessage();
+}
+```
