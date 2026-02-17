@@ -17,7 +17,7 @@ class Client
     {
         $this->apiKey = $config['api_key'];
         $this->jwtSecret = $config['jwt_secret'] ?? null;
-        
+
         $this->apiClient = new GuzzleClient([
             'base_uri' => rtrim($config['base_url'], '/') . '/',
             'headers' => [
@@ -59,7 +59,8 @@ class Client
 
         $licenseKey = $payload['license_key'];
         $deviceId = $payload['device_id'];
-        $cacheKey = "verify:{$licenseKey}:{$deviceId}";
+        $environmentId = $payload['environment_id'] ?? 'default';
+        $cacheKey = "verify:{$licenseKey}:{$deviceId}:{$environmentId}";
 
         if (isset($this->cache[$cacheKey])) {
             return $this->cache[$cacheKey];
@@ -70,11 +71,11 @@ class Client
                 'json' => $payload
             ]);
             $data = json_decode($response->getBody(), true);
-            
+
             if ($data['valid'] ?? false) {
                 $this->cache[$cacheKey] = $data;
             }
-            
+
             return $data;
         } catch (\Exception $e) {
             throw $this->handleException($e);
@@ -117,16 +118,17 @@ class Client
      * @param string $featureCode Feature code to check
      * @return bool True if feature is enabled
      */
-    public function hasFeature(array $verification, string $featureCode): bool {
+    public function hasFeature(array $verification, string $featureCode): bool
+    {
         if (!($verification['valid'] ?? false) || !isset($verification['entitlements'])) {
             return false;
         }
-        
+
         $ent = $verification['entitlements'][$featureCode] ?? null;
         if ($ent === null) {
             return false;
         }
-        
+
         // Handle different value formats
         if (is_bool($ent)) {
             return $ent;
@@ -136,7 +138,7 @@ class Client
         }
         return $ent === true;
     }
-    
+
     /**
      * Phase 5: Get entitlement value
      *
@@ -144,13 +146,14 @@ class Client
      * @param string $featureCode Feature code to retrieve
      * @return mixed Entitlement value or null
      */
-    public function getEntitlement(array $verification, string $featureCode) {
+    public function getEntitlement(array $verification, string $featureCode)
+    {
         if (!($verification['valid'] ?? false) || !isset($verification['entitlements'])) {
             return null;
         }
         return $verification['entitlements'][$featureCode] ?? null;
     }
-    
+
     /**
      * Phase 5: Check for software updates
      *
@@ -160,8 +163,8 @@ class Client
      * @return array|null Update info or null if no update
      */
     public function checkForUpdates(
-        string $currentVersion, 
-        string $productId, 
+        string $currentVersion,
+        string $productId,
         string $channel = 'stable'
     ): ?array {
         try {
@@ -171,13 +174,13 @@ class Client
                     'channel' => $channel
                 ]
             ]);
-            
+
             $data = json_decode($response->getBody(), true);
-            
+
             if (!$data || ($data['version'] ?? '') === $currentVersion) {
                 return null;
             }
-            
+
             return [
                 'id' => $data['id'],
                 'version' => $data['version'],
@@ -189,7 +192,7 @@ class Client
             return null;
         }
     }
-    
+
     /**
      * Phase 5: Download artifact with license verification
      *
@@ -217,13 +220,13 @@ class Client
                     'architecture' => $architecture
                 ]
             ]);
-            
+
             return json_decode($response->getBody(), true);
         } catch (\Exception $e) {
             throw $this->handleException($e);
         }
     }
-    
+
     /**
      * Phase 5: Verify offline license signature
      *
@@ -232,39 +235,40 @@ class Client
      * @return array Verified license data
      * @throws \Exception If signature invalid or license expired
      */
-    public function verifyOfflineLicense(string $licenseFile, string $publicKey): array {
+    public function verifyOfflineLicense(string $licenseFile, string $publicKey): array
+    {
         $data = json_decode($licenseFile, true);
-        
+
         if (!isset($data['license']) || !isset($data['signature'])) {
             throw new \Exception('Invalid offline license format');
         }
-        
+
         // Use sodium for Ed25519 verification (requires PHP 7.2+)
         // Note: separators in JSON might be important for signature matching
         // In JS we used JSON.stringify(data.license)
         $message = json_encode($data['license'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $signature = base64_decode($data['signature']);
         $pubKeyBinary = hex2bin($publicKey);
-        
+
         // Verify signature
         if (!function_exists('sodium_crypto_sign_verify_detached')) {
             throw new \Exception('PHP sodium extension is required for Ed25519 verification');
         }
-        
+
         $isValid = sodium_crypto_sign_verify_detached($signature, $message, $pubKeyBinary);
-        
+
         if (!$isValid) {
             throw new \Exception('Invalid offline license signature');
         }
-        
+
         // Check expiration
         $validUntil = new \DateTime($data['license']['valid_until']);
         $now = new \DateTime();
-        
+
         if ($validUntil < $now) {
             throw new \Exception('Offline license has expired');
         }
-        
+
         return $data['license'];
     }
 
