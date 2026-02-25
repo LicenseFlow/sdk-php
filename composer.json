@@ -1,9 +1,23 @@
 {
     "name": "licenseflow/php-sdk",
     "version": "2.1.0",
-    "description": "Official PHP SDK for LicenseFlow",
+    "description": "Official PHP SDK for LicenseFlow — Licensing, activation, entitlements, floating licenses, and distribution.",
     "type": "library",
     "license": "MIT",
+    "homepage": "https://licenseflow.dev",
+    "keywords": ["license", "licensing", "activation", "entitlements", "floating-license", "software-distribution"],
+    "authors": [
+        {
+            "name": "LicenseFlow",
+            "email": "hello@licenseflow.dev",
+            "homepage": "https://licenseflow.dev"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/licenseflow/php-sdk/issues",
+        "source": "https://github.com/licenseflow/php-sdk",
+        "docs": "https://docs.licenseflow.dev"
+    },
     "autoload": {
         "psr-4": {
             "LicenseFlow\\": "src/"
@@ -12,7 +26,8 @@
     "require": {
         "php": ">=7.4",
         "guzzlehttp/guzzle": "^7.0",
-        "firebase/php-jwt": "^6.0"
+        "firebase/php-jwt": "^6.0",
+        "ext-sodium": "*"
     },
     "require-dev": {
         "phpunit/phpunit": "^9.0"
