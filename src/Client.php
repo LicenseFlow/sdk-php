@@ -227,6 +227,83 @@ class Client
         }
     }
 
+    // ── Floating License Lease Methods ──
+
+    /**
+     * Acquire a temporary floating license lease
+     */
+    public function checkoutLicense(
+        string $licenseKey,
+        int $durationSeconds = 3600,
+        ?string $requesterId = null,
+        string $requesterType = 'sdk',
+        ?array $metadata = null
+    ): array {
+        try {
+            $response = $this->apiClient->post('functions/v1/checkout-license', [
+                'json' => [
+                    'license_key' => $licenseKey,
+                    'duration_seconds' => $durationSeconds,
+                    'requester_id' => $requesterId ?? $this->getHardwareId(),
+                    'requester_type' => $requesterType,
+                    'metadata' => $metadata,
+                ]
+            ]);
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    /**
+     * Release (check-in) a floating license lease
+     */
+    public function checkinLicense(string $leaseKey): array
+    {
+        try {
+            $response = $this->apiClient->post('functions/v1/checkin-license', [
+                'json' => ['lease_key' => $leaseKey]
+            ]);
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    /**
+     * Get the status of a floating license lease
+     */
+    public function getLeaseStatus(string $leaseKey): array
+    {
+        try {
+            $response = $this->apiClient->post('functions/v1/lease-status', [
+                'json' => ['lease_key' => $leaseKey]
+            ]);
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    // ── Heartbeat ──
+
+    /**
+     * Start a blocking heartbeat loop (use in a separate thread/process)
+     */
+    public function heartbeat(string $licenseKey, int $intervalSeconds = 60, int $maxBeats = 0): void
+    {
+        $count = 0;
+        while ($maxBeats === 0 || $count < $maxBeats) {
+            try {
+                $this->verify(['license_key' => $licenseKey]);
+            } catch (\Exception $e) {
+                error_log('LicenseFlow heartbeat failed: ' . $e->getMessage());
+            }
+            sleep($intervalSeconds);
+            $count++;
+        }
+    }
+
     /**
      * Phase 5: Verify offline license signature
      *
