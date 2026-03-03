@@ -1,6 +1,8 @@
-# # licenseflow-php
+# LicenseFlow PHP SDK
 
-Official PHP SDK for LicenseFlow.
+**Stop Building Licensing Infrastructure. Start Shipping Software.**
+
+The official PHP SDK for LicenseFlow. Protect your intellectual property, enforce entitlements, and manage software distribution with enterprise-grade security.
 
 ## Installation
 
