@@ -3,6 +3,7 @@
 namespace LicenseFlow;
 
 use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\Exception\RequestException;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 
@@ -372,7 +373,7 @@ class Client
 
     private function handleException(\Exception $e)
     {
-        if (method_exists($e, 'getResponse') && $e->getResponse()) {
+        if ($e instanceof \GuzzleHttp\Exception\RequestException && $e->hasResponse()) {
             $response = $e->getResponse();
             $status = $response->getStatusCode();
             $body = json_decode($response->getBody(), true);
@@ -384,7 +385,7 @@ class Client
             if ($status === 400 || $status === 404) {
                 return new InvalidLicenseException($message);
             }
-            return new Exception($message, $status);
+            return new \Exception($message, $status);
         }
 
         return new NetworkException($e->getMessage());

@@ -21,7 +21,7 @@ use LicenseFlow\Client;
 use LicenseFlow\RateLimitException;
 
 $client = new Client([
-    'base_url' => 'https://your-project.supabase.co',
+    'baseUrl' => 'https://api.licenseflow.dev',
     'api_key' => 'lf_live_xxxxxxxxxxxx', // Generated from the SaaS platform
     'jwt_secret' => 'your-jwt-secret'
 ]);
