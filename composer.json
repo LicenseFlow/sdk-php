@@ -1,11 +1,18 @@
 {
     "name": "licenseflow/php-sdk",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "description": "Official PHP SDK for LicenseFlow — Licensing, activation, entitlements, floating licenses, and distribution.",
     "type": "library",
     "license": "MIT",
     "homepage": "https://licenseflow.dev",
-    "keywords": ["license", "licensing", "activation", "entitlements", "floating-license", "software-distribution"],
+    "keywords": [
+        "license",
+        "licensing",
+        "activation",
+        "entitlements",
+        "floating-license",
+        "software-distribution"
+    ],
     "authors": [
         {
             "name": "LicenseFlow",

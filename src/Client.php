@@ -373,7 +373,7 @@ class Client
 
     private function handleException(\Exception $e)
     {
-        if ($e instanceof \GuzzleHttp\Exception\RequestException && $e->hasResponse()) {
+        if ($e instanceof RequestException && $e->hasResponse()) {
             $response = $e->getResponse();
             $status = $response->getStatusCode();
             $body = json_decode($response->getBody(), true);
