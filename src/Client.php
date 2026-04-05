@@ -67,9 +67,18 @@ class Client
             return $this->cache[$cacheKey];
         }
 
+        // Remap to camelCase field names expected by the verify-license backend
+        $backendPayload = [
+            'licenseKey' => $licenseKey,
+            'deviceId' => $deviceId,
+        ];
+        if (isset($payload['environment_id'])) {
+            $backendPayload['environmentId'] = $payload['environment_id'];
+        }
+
         try {
             $response = $this->apiClient->post('functions/v1/verify-license', [
-                'json' => $payload
+                'json' => $backendPayload
             ]);
             $data = json_decode($response->getBody(), true);
 
@@ -279,6 +288,110 @@ class Client
         try {
             $response = $this->apiClient->post('functions/v1/lease-status', [
                 'json' => ['lease_key' => $leaseKey]
+            ]);
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    // ── Credits / Usage-Based Billing ──
+
+    public function consumeCredits(int $amount, ?string $description = null, ?string $productId = null, string $currency = 'credits', ?string $referenceId = null, ?string $referenceType = null, ?array $metadata = null): array
+    {
+        $payload = ['amount' => $amount];
+        if ($description) $payload['description'] = $description;
+        if ($productId) $payload['product_id'] = $productId;
+        if ($currency !== 'credits') $payload['currency'] = $currency;
+        if ($referenceId) $payload['reference_id'] = $referenceId;
+        if ($referenceType) $payload['reference_type'] = $referenceType;
+        if ($metadata) $payload['metadata'] = $metadata;
+
+        try {
+            $response = $this->apiClient->post('functions/v1/consume-credits', ['json' => $payload]);
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    public function getCreditsBalance(?string $productId = null, ?string $currency = null): array
+    {
+        $query = [];
+        if ($productId) $query['product_id'] = $productId;
+        if ($currency) $query['currency'] = $currency;
+
+        try {
+            $response = $this->apiClient->get('functions/v1/get-credit-balance', ['query' => $query]);
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    // ── Entitlements Management ──
+
+    public function listEntitlements(): array
+    {
+        try {
+            $response = $this->apiClient->get('functions/v1/manage-entitlements');
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    public function createEntitlement(string $code, string $name, string $dataType = 'boolean', ?string $description = null, ?array $metadata = null): array
+    {
+        $payload = ['code' => $code, 'name' => $name, 'data_type' => $dataType];
+        if ($description) $payload['description'] = $description;
+        if ($metadata) $payload['metadata'] = $metadata;
+
+        try {
+            $response = $this->apiClient->post('functions/v1/manage-entitlements', ['json' => $payload]);
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    public function updateEntitlement(string $entitlementId, array $updates): array
+    {
+        try {
+            $response = $this->apiClient->patch("functions/v1/manage-entitlements/{$entitlementId}", ['json' => $updates]);
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    public function deleteEntitlement(string $entitlementId): array
+    {
+        try {
+            $response = $this->apiClient->delete("functions/v1/manage-entitlements/{$entitlementId}");
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    public function assignEntitlementToLicense(string $entitlementId, string $licenseId, array $value): array
+    {
+        try {
+            $response = $this->apiClient->post("functions/v1/manage-entitlements/{$entitlementId}/assign-to-license", [
+                'json' => ['license_id' => $licenseId, 'value' => $value]
+            ]);
+            return json_decode($response->getBody(), true);
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    public function assignEntitlementToPolicy(string $entitlementId, string $policyId, array $defaultValue): array
+    {
+        try {
+            $response = $this->apiClient->post("functions/v1/manage-entitlements/{$entitlementId}/assign-to-policy", [
+                'json' => ['policy_id' => $policyId, 'default_value' => $defaultValue]
             ]);
             return json_decode($response->getBody(), true);
         } catch (\Exception $e) {
