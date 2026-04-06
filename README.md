@@ -1,8 +1,11 @@
 # LicenseFlow PHP SDK
 
+[![Packagist Version](https://img.shields.io/packagist/v/licenseflow/php-sdk)](https://packagist.org/packages/licenseflow/php-sdk)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+
 **Stop Building Licensing Infrastructure. Start Shipping Software.**
 
-The official PHP SDK for LicenseFlow. Protect your intellectual property, enforce entitlements, and manage software distribution with enterprise-grade security.
+The official PHP SDK for [LicenseFlow](https://licenseflow.dev). Protect your intellectual property, enforce entitlements, and manage software distribution with enterprise-grade security.
 
 ## Installation
 
@@ -14,96 +17,143 @@ composer require licenseflow/php-sdk
 
 ```php
 <?php
-
 require 'vendor/autoload.php';
 
 use LicenseFlow\Client;
-use LicenseFlow\RateLimitException;
 
 $client = new Client([
     'baseUrl' => 'https://api.licenseflow.dev',
-    'api_key' => 'lf_live_xxxxxxxxxxxx', // Generated from the SaaS platform
+    'api_key' => 'lf_live_xxxxxxxxxxxx',
     'jwt_secret' => 'your-jwt-secret'
 ]);
 
+$activation = $client->activate([
+    'license_key' => 'XXXX-YYYY-ZZZZ-AAAA',
+    'device_name' => 'Web Server 01'
+]);
+echo "Activated: " . ($activation['success'] ? 'Yes' : 'No') . "\n";
+
+$verification = $client->verify([
+    'license_key' => 'XXXX-YYYY-ZZZZ-AAAA'
+]);
+echo "Valid: " . ($verification['valid'] ? 'Yes' : 'No') . "\n";
+```
+
+---
+
+## API Reference
+
+### Core Methods
+
+| Method | Description |
+|--------|-------------|
+| `activate(array $payload)` | Activate on a device |
+| `verify(array $payload)` | Verify license (cached) |
+| `deactivate(array $payload)` | Deactivate from a device |
+| `recordUsage(array $payload)` | Track usage metrics |
+| `getHardwareId()` | Get server hostname ID |
+
+### Entitlements
+
+```php
+if ($client->hasFeature($verification, 'ai_features')) {
+    enableAI();
+}
+
+$limit = $client->getEntitlement($verification, 'max_users');
+echo "User limit: $limit";
+```
+
+### Floating Licenses (Leases)
+
+```php
+$lease = $client->checkoutLicense([
+    'license_key' => 'XXXX-XXXX',
+    'duration_seconds' => 3600,
+    'requester_id' => 'worker-' . getmypid(),
+    'requester_type' => 'worker'
+]);
+echo "Lease: " . $lease['lease_key'] . "\n";
+
+$client->checkinLicense($lease['lease_key']);
+$status = $client->getLeaseStatus($lease['lease_key']);
+```
+
+### Credits
+
+```php
+$result = $client->consumeCredits([
+    'amount' => 100,
+    'description' => 'AI tokens'
+]);
+echo "Remaining: " . $result['remaining'];
+
+$balance = $client->getCreditsBalance();
+```
+
+### Release Management
+
+```php
+$update = $client->checkForUpdates('prod_123', 'v1.0.0', 'stable');
+
+if ($update) {
+    $download = $client->downloadArtifact([
+        'license_key' => 'XXXX-XXXX',
+        'release_id' => $update['id'],
+        'platform' => 'linux',
+        'architecture' => 'x64'
+    ]);
+    echo "Download: " . $download['url'];
+}
+```
+
+### Offline Licensing
+
+```php
+$licenseContent = file_get_contents('license.lic');
+$license = $client->verifyOfflineLicense($licenseContent, 'ORG_PUBLIC_KEY_HEX');
+echo "Valid until: " . $license['valid_until'];
+```
+
+### Heartbeat
+
+```php
+$client->startHeartbeat('XXXX-XXXX', 60); // interval in seconds
+$client->stopHeartbeat();
+```
+
+---
+
+## Error Handling
+
+```php
+use LicenseFlow\RateLimitException;
+use LicenseFlow\InvalidLicenseException;
+
 try {
-    // 1. Activate License
-    $activation = $client->activate([
-        'license_key' => 'XXXX-YYYY-ZZZZ-AAAA',
-        'device_name' => 'Web Server 01'
-    ]);
-    echo "Activated: " . ($activation['success'] ? 'Yes' : 'No') . "\n";
-
-    // 2. Verify License (Uses internal memory cache)
-    $verification = $client->verify([
-        'license_key' => 'XXXX-YYYY-ZZZZ-AAAA'
-    ]);
-    echo "Valid: " . ($verification['valid'] ? 'Yes' : 'No') . "\n";
-
+    $client->activate([...]);
 } catch (RateLimitException $e) {
     echo "Rate limit exceeded\n";
+} catch (InvalidLicenseException $e) {
+    echo "Invalid license\n";
 } catch (\Exception $e) {
-    echo "Error: " . $e->getMessage() . "\n";
+    echo "Error: " . $e->getMessage();
 }
 ```
 
 ## Features
 
-- **Hardware ID**: Automatic server-side identification.
-- **In-memory Caching**: Efficient verification with TTL support.
-- **PSR-4 Compliant**: Standard PHP autoloading.
-- **Offline Proofs**: Validate JWT signatures without network.
+- **PSR-4 Compliant** — Standard PHP autoloading
+- **Guzzle HTTP** — Battle-tested HTTP client
+- **In-memory Caching** — Verification cache with environment isolation
+- **Ed25519** — Cryptographic offline license verification
 
-## Phase 5: Entitlements
+## License
 
-Check access to specific features:
+MIT
 
-```php
-// Check boolean feature
-if ($client->hasFeature($verification, 'ai_features')) {
-    enableAI();
-}
+## Links
 
-// Get specific entitlement value
-$limit = $client->getEntitlement($verification, 'max_users');
-echo "User limit: " . $limit;
-```
-
-## Phase 5: Release Management
-
-Check for updates and download artifacts:
-
-```php
-// Check for updates
-$update = $client->checkForUpdates('prod_123', 'v1.0.0', 'stable');
-
-if ($update) {
-    echo "New version available: " . $update['version'] . "\n";
-    
-    // Get download link
-    $download = $client->downloadArtifact([
-        'license_key' => 'LF-KEY-123',
-        'release_id' => $update['id'],
-        'platform' => 'windows',
-        'architecture' => 'x64'
-    ]);
-    
-    echo "Download URL: " . $download['url'];
-}
-```
-
-## Phase 5: Offline Licensing
-
-Verify a license file without internet access:
-
-```php
-$licenseContent = file_get_contents('license.lic');
-$publicKey = 'YOUR_ORG_PUBLIC_KEY_HEX';
-
-try {
-    $license = $client->verifyOfflineLicense($licenseContent, $publicKey);
-    echo "Offline license valid!\n";
-} catch (Exception $e) {
-    echo "Invalid license: " . $e->getMessage();
-}
-```
+- 📖 [Documentation](https://docs.licenseflow.dev)
+- 🐛 [Issues](https://github.com/licenseflow/php-sdk/issues)
+- 🏠 [Homepage](https://licenseflow.dev)
