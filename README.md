@@ -41,6 +41,31 @@ echo "Valid: " . ($verification['valid'] ? 'Yes' : 'No') . "\n";
 
 ---
 
+## Entitlement Caching
+
+The SDK includes `EntitlementCache` for TTL-based caching and offline grace period support.
+
+```php
+$client = new Client([
+    'baseUrl'      => 'https://api.licenseflow.dev',
+    'api_key'      => 'lf_live_xxxxxxxxxxxx',
+    'jwt_secret'   => 'your-jwt-secret',
+    'cache_ttl'    => 300,       // Cache TTL in seconds (default: 5 min)
+    'offline_grace'=> 259200    // Offline grace in seconds (default: 72h)
+]);
+
+// First call: fetches from API and caches the result
+$result = $client->verify(['license_key' => 'XXXX-YYYY-ZZZZ-AAAA']);
+
+// Subsequent calls within TTL: served from in-memory cache
+$result = $client->verify(['license_key' => 'XXXX-YYYY-ZZZZ-AAAA']);
+
+// During outage within grace period: stale cache returned
+// After grace expires: OfflineLicenseException thrown
+```
+
+---
+
 ## API Reference
 
 ### Core Methods
@@ -145,7 +170,8 @@ try {
 
 - **PSR-4 Compliant** — Standard PHP autoloading
 - **Guzzle HTTP** — Battle-tested HTTP client
-- **In-memory Caching** — Verification cache with environment isolation
+- **In-memory Caching** — `EntitlementCache` with configurable TTL and environment isolation
+- **Offline Grace Period** — Continue operating up to 72h without connectivity
 - **Ed25519** — Cryptographic offline license verification
 
 ## License
@@ -155,5 +181,5 @@ MIT
 ## Links
 
 - 📖 [Documentation](https://docs.licenseflow.dev)
-- 🐛 [Issues](https://github.com/licenseflow/php-sdk/issues)
+- 🐛 [Issues](https://github.com/LicenseFlow/sdk-php/issues)
 - 🏠 [Homepage](https://licenseflow.dev)
