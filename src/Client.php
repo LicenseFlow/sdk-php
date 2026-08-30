@@ -9,9 +9,16 @@ use Firebase\JWT\Key;
 
 class Client
 {
+    /** @var \GuzzleHttp\Client */
     private $apiClient;
+
+    /** @var string */
     private $apiKey;
+
+    /** @var string|null */
     private $jwtSecret;
+
+    /** @var array<string, mixed> */
     private $cache = [];
 
     public function __construct(array $config)
