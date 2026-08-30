@@ -501,7 +501,7 @@ class Client
         return $data['license'];
     }
 
-    public function validateProofOffline(string $proof, string $secret = null)
+    public function validateProofOffline(string $proof, ?string $secret = null)
     {
         $key = $secret ?: $this->jwtSecret;
         if (!$key) {
