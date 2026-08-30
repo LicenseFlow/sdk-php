@@ -122,6 +122,44 @@ class Client
     }
 
     /**
+     * Identity-based (keyless) entitlement resolution.
+     *
+     * Resolves everything an authenticated person is entitled to from their
+     * email alone — licenses they own plus any seats assigned to them.
+     *
+     * @param string $email       Verified email address
+     * @param string|null $productId     Optional product ID filter
+     * @param string|null $environmentId Optional environment ID
+     * @return array
+     */
+    public function resolveForIdentity(string $email, ?string $productId = null, ?string $environmentId = null): array
+    {
+        $cacheKey = "identity:{$email}:" . ($productId ?? 'all') . ':' . ($environmentId ?? 'default');
+        if (isset($this->cache[$cacheKey])) {
+            return $this->cache[$cacheKey];
+        }
+
+        $payload = ['email' => $email];
+        if ($productId !== null) $payload['productId'] = $productId;
+        if ($environmentId !== null) $payload['environmentId'] = $environmentId;
+
+        try {
+            $response = $this->apiClient->post('functions/v1/resolve-entitlements', [
+                'json' => $payload
+            ]);
+            $data = json_decode($response->getBody(), true);
+
+            if (!empty($data['resolved'])) {
+                $this->cache[$cacheKey] = $data;
+            }
+
+            return $data;
+        } catch (\Exception $e) {
+            throw $this->handleException($e);
+        }
+    }
+
+    /**
      * Phase 5: Check if license has a feature enabled
      *
      * @param array $verification Response from verify() method
