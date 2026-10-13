@@ -26,7 +26,12 @@ class Client
         $this->apiKey = $config['api_key'];
         $this->jwtSecret = $config['jwt_secret'] ?? null;
 
+        $stack = \GuzzleHttp\HandlerStack::create();
+        // Innermost, so it sees raw responses before Guzzle's http_errors.
+        $stack->unshift(CanonicalEndpoints::middleware(), 'licenseflow_canonical');
+
         $this->apiClient = new GuzzleClient([
+            'handler' => $stack,
             'base_uri' => rtrim($config['base_url'], '/') . '/',
             'headers' => [
                 'x-api-key' => $this->apiKey,
