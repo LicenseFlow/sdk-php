@@ -29,6 +29,7 @@ class Client
         $stack = \GuzzleHttp\HandlerStack::create();
         // Innermost, so it sees raw responses before Guzzle's http_errors.
         $stack->unshift(CanonicalEndpoints::middleware(), 'licenseflow_canonical');
+        $stack->unshift(AuditLog::middleware(), 'licenseflow_audit');
 
         $this->apiClient = new GuzzleClient([
             'handler' => $stack,
