@@ -31,9 +31,9 @@
         }
     },
     "require": {
-        "php": ">=7.4",
+        "php": ">=8.0",
         "guzzlehttp/guzzle": "^7.0",
-        "firebase/php-jwt": "^6.0",
+        "firebase/php-jwt": "^7.0",
         "ext-sodium": "*"
     },
     "require-dev": {

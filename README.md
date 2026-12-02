@@ -24,7 +24,7 @@ use LicenseFlow\Client;
 $client = new Client([
     'baseUrl' => 'https://api.licenseflow.dev',
     'api_key' => 'lf_live_xxxxxxxxxxxx',
-    'jwt_secret' => 'your-jwt-secret'
+    'jwt_secret' => 'your-jwt-secret' // at least 32 bytes (HS256)
 ]);
 
 $activation = $client->activate([
@@ -49,7 +49,7 @@ The SDK includes `EntitlementCache` for TTL-based caching and offline grace peri
 $client = new Client([
     'baseUrl'      => 'https://api.licenseflow.dev',
     'api_key'      => 'lf_live_xxxxxxxxxxxx',
-    'jwt_secret'   => 'your-jwt-secret',
+    'jwt_secret'   => 'your-jwt-secret', // at least 32 bytes (HS256)
     'cache_ttl'    => 300,       // Cache TTL in seconds (default: 5 min)
     'offline_grace'=> 259200    // Offline grace in seconds (default: 72h)
 ]);

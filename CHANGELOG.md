@@ -5,6 +5,14 @@ All notable changes to the LicenseFlow PHP SDK will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- Require `firebase/php-jwt` ^7.0 (GHSA-2x45-7fc3-mxwq). `validateProofOffline()` now rejects HS256 secrets shorter than 32 bytes instead of accepting them; it returns `valid => false` with `Provided key is too short`.
+
+### Changed
+- Minimum PHP version is now 8.0 (required by `firebase/php-jwt` 7; PHP 7.4 is end-of-life).
+
 ## [2.3.0] - 2026-10-13
 
 ### Changed
